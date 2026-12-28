@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Katalog Gunung</title>
+<style>
+  :root { color-scheme: light; --bg:#eef3f1; --card:#fff; --ink:#14302b; --muted:#56706a; --line:#c9d8d3; --accent:#1f6f5c; --on:#fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --bg:#0f1d1a; --card:#172a26; --ink:#e4efeb; --muted:#9bb5ae; --line:#2c433e; --accent:#6fc7ac; --on:#0f1d1a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width:900px; margin:auto; padding:24px 16px; }
+  h1 { font:700 2.2rem/1.1 Georgia, serif; margin:0 0 4px; }
+  p { margin:4px 0; }
+  .muted { color:var(--muted); }
+  .filter { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0; }
+  input, select, button { font:inherit; padding:9px 12px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  input { flex:1; min-width:180px; }
+  button { cursor:pointer; background:var(--accent); color:var(--on); border:0; }
+  .item { display:grid; grid-template-columns:120px 1fr auto; gap:16px; align-items:center; background:var(--card); border-bottom:1px solid var(--line); padding:14px; }
+  .item h2 { margin:0; font:700 1.2rem Georgia, serif; }
+  .foto { display:block; width:100%; aspect-ratio:8/5; object-fit:cover; border-radius:6px; }
+  dialog { background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:10px; max-width:440px; width:92%; padding:20px; }
+  dialog::backdrop { background:rgba(0,0,0,.55); }
+  @media (max-width:560px) { .item { grid-template-columns:70px 1fr; } .item button { grid-column:1 / -1; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Katalog Gunung</h1>
+  <p class="muted">Cari gunung di Jawa Tengah dan sekitarnya, lalu lihat informasinya.</p>
+
+  <div class="filter">
+    <input id="cari" type="search" placeholder="Cari nama gunung" aria-label="Cari nama gunung">
+    <select id="level" aria-label="Tingkat kesulitan">
+      <option value="">Semua tingkat</option>
+      <option>Pemula</option>
+      <option>Menengah</option>
+      <option>Sulit</option>
+    </select>
+    <select id="urut" aria-label="Urutkan">
+      <option value="nama">Urut nama</option>
+      <option value="tinggi">Paling tinggi</option>
+    </select>
+  </div>
+
+  <p id="jumlah" class="muted"></p>
+  <div id="daftar"></div>
+  <p class="muted"><small>Data contoh untuk tugas kuliah. Cek status jalur ke pengelola resmi sebelum mendaki.</small></p>
+</main>
+
+<dialog id="detail">
+  <div id="isi"></div>
+  <form method="dialog"><button>Tutup</button></form>
+</dialog>
+
+<script>
+// Data gunung: ganti atau tambah di sini
+const gunung = [
+  { nama:"Andong",  tinggi:1726, lokasi:"Magelang",              level:"Pemula",   info:"Jalur pendek, cocok untuk pendakian pertama." },
+  { nama:"Prau",    tinggi:2590, lokasi:"Dieng, Jawa Tengah",    level:"Pemula",   info:"Terkenal dengan pemandangan matahari terbit." },
+  { nama:"Merbabu", tinggi:3145, lokasi:"Boyolali dan Magelang", level:"Menengah", info:"Memiliki sabana luas di sepanjang jalur." },
+  { nama:"Sindoro", tinggi:3153, lokasi:"Temanggung dan Wonosobo", level:"Menengah", info:"Jalur menanjak dengan sedikit bonus landai." },
+  { nama:"Lawu",    tinggi:3265, lokasi:"Perbatasan Jateng dan Jatim", level:"Menengah", info:"Dikenal dengan warung di dekat puncak." },
+  { nama:"Sumbing", tinggi:3371, lokasi:"Temanggung dan Wonosobo", level:"Sulit",  info:"Tanjakan panjang dan terbuka." },
+  { nama:"Slamet",  tinggi:3428, lokasi:"Jawa Tengah bagian barat", level:"Sulit", info:"Gunung tertinggi di Jawa Tengah." }
+];
+
+const el = id => document.getElementById(id);
+
+// Foto ada di folder "gambar gunung". Coba .jpg dulu, kalau tidak ada pakai .webp
+function foto(g) {
+  const file = `gambar gunung/${g.nama.toLowerCase()}`;
+  return `<img class="foto" src="${file}.jpg" onerror="this.onerror=null; this.src='${file}.webp'" alt="Gambar Gunung ${g.nama}">`;
+}
+
+function tampilkan() {
+  const kata = el("cari").value.trim().toLowerCase();
+  const level = el("level").value;
+  const hasil = gunung
+    .filter(g => g.nama.toLowerCase().includes(kata) && (!level || g.level === level))
+    .sort((a, b) => el("urut").value === "tinggi" ? b.tinggi - a.tinggi : a.nama.localeCompare(b.nama));
+
+  el("jumlah").textContent = hasil.length
+    ? `${hasil.length} gunung ditemukan`
+    : "Tidak ada yang cocok. Coba nama lain atau pilih semua tingkat.";
+
+  el("daftar").innerHTML = hasil.map(g => `
+    <article class="item">
+      ${foto(g)}
+      <div>
+        <h2>Gunung ${g.nama}</h2>
+        <p class="muted">${g.tinggi} mdpl, ${g.level}</p>
+      </div>
+      <button data-nama="${g.nama}">Lihat detail</button>
+    </article>`).join("");
+}
+
+el("daftar").addEventListener("click", e => {
+  const g = gunung.find(x => x.nama === e.target.dataset.nama);
+  if (!g) return;
+  el("isi").innerHTML = `${foto(g)}
+    <h2>Gunung ${g.nama}</h2>
+    <p>Ketinggian: ${g.tinggi} mdpl</p>
+    <p>Lokasi: ${g.lokasi}</p>
+    <p>Kesulitan: ${g.level}</p>
+    <p>${g.info}</p><br>`;
+  el("detail").showModal();
+});
+
+["cari", "level", "urut"].forEach(id => el(id).addEventListener("input", tampilkan));
+tampilkan();
+</script>
+</body>
+</html>
